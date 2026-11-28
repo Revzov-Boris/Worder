@@ -31,8 +31,6 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
 
-    val fileName: String get() = fileRepository.fileName
-
     init { refreshFiles() }
 
     fun consumeMessage() { _message.value = null }
@@ -44,13 +42,6 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun setDarkTheme(value: Boolean) = viewModelScope.launch {
         runCatching { settingsRepository.updateTheme(value) }.onFailure { _message.value = it.message }
-    }
-
-    fun updateFileName(value: String) {
-        try {
-            fileRepository.fileName = value
-            refreshFiles()
-        } catch (e: Exception) { _message.value = e.message }
     }
 
     fun refreshFiles() = execute(silent = true) { fileRepository.getState() }

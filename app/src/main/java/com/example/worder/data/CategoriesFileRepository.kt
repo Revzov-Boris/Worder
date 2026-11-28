@@ -25,15 +25,7 @@ class CategoriesFileRepository(context: Context) {
     private val downloadCollection: Uri
         get() = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
 
-    var fileName: String
-        get() = metadata.getString("export_filename", "0_categories.txt") ?: "0_categories.txt"
-        set(value) { metadata.edit().putString("export_filename", sanitizeName(value)).apply() }
-
-    private fun sanitizeName(value: String): String {
-        val clean = value.trim().replace(Regex("[^\\p{L}\\p{N}_ .-]"), "_").take(80)
-        require(clean.isNotBlank() && clean != "." && clean != "..") { "Укажи имя файла" }
-        return if (clean.endsWith(".txt", ignoreCase = true)) clean else "$clean.txt"
-    }
+    var fileName: String = "categories.txt"
 
     private data class StoredFile(val uri: Uri, val info: CategoriesFileInfo)
 
@@ -65,7 +57,7 @@ class CategoriesFileRepository(context: Context) {
     }
 
     suspend fun getState(): CategoriesFilesState = withContext(Dispatchers.IO) {
-        val backupName = metadata.getString("backup_filename", "0_categories.txt") ?: "0_categories.txt"
+        val backupName = fileName
         CategoriesFilesState(
             publicFile = findPublic(fileName)?.info,
             backup = if (backupFile.isFile) CategoriesFileInfo(
@@ -142,9 +134,6 @@ class CategoriesFileRepository(context: Context) {
             // Для небольшого .txt используем копирование вместо ненадёжного переименования.
             temp.copyTo(backupFile, overwrite = true)
             check(backupFile.length() == temp.length()) { "Не удалось проверить резервную копию" }
-            metadata.edit().putString("backup_filename", source.info.name).commit().also {
-                check(it) { "Не удалось сохранить имя резервной копии" }
-            }
             check(resolver.delete(source.uri, null, null) > 0) { "Не удалось удалить файл в Downloads" }
         } finally {
             temp.delete()
@@ -154,9 +143,8 @@ class CategoriesFileRepository(context: Context) {
 
     suspend fun restoreBackup(): CategoriesFilesState = withContext(Dispatchers.IO) {
         check(backupFile.isFile) { "Резервной копии нет" }
-        val name = metadata.getString("backup_filename", "0_categories.txt") ?: "0_categories.txt"
-        createPublic(name, backupFile.readBytes())
-        fileName = name
+        // восставновление в публичную директорию
+        createPublic(fileName, backupFile.readBytes())
         // удаляем резервную копию после успешного восстановления
         check(backupFile.delete()) {
             "Файл восстановлен, но не удалось удалить бэкап"

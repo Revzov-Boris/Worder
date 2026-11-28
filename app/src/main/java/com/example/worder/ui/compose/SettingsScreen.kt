@@ -32,7 +32,6 @@ fun SettingsScreen(
     val message by viewModel.message.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     var expanded by remember { mutableStateOf(false) }
-    var filenameDraft by remember { mutableStateOf(viewModel.fileName.removeSuffix(".txt")) }
     var ageDraft by remember(settings?.age) { mutableStateOf(settings?.age?.toString().orEmpty()) }
 
     LaunchedEffect(message) {
@@ -116,17 +115,6 @@ fun SettingsScreen(
             Text("Файл категорий", style = MaterialTheme.typography.titleLarge)
             Text("Категории со всех страниц сохраняются в общедоступной папке Downloads.",
                 style = MaterialTheme.typography.bodySmall)
-            OutlinedTextField(
-                value = filenameDraft,
-                onValueChange = { filenameDraft = it },
-                label = { Text("Имя файла без .txt (например, 12_categories)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(
-                onClick = { viewModel.updateFileName(filenameDraft) },
-                enabled = !busy && filenameDraft.isNotBlank()
-            ) { Text("Применить имя файла") }
 
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             when (val publicFile = files?.publicFile) {
