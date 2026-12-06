@@ -31,6 +31,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val _message = MutableStateFlow<String?>(null)
     val message = _message.asStateFlow()
 
+    val fileName: String get() = fileRepository.fileName
+
     init { refreshFiles() }
 
     fun consumeMessage() { _message.value = null }

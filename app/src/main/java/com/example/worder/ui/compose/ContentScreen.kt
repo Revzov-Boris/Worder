@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,6 +35,9 @@ fun ContentScreen(
             TopAppBar(
                 title = { Text("Категории: $learningLanguage") },
                 actions = {
+                    IconButton(onClick = { viewModel.refresh() }) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Обновить категории из API")
+                    }
                     IconButton(onClick = onSettingsClick) {
                         Icon(
                             imageVector = Icons.Filled.Settings,
@@ -68,7 +72,7 @@ fun ContentScreen(
                 }
 
                 is CategoriesUiState.Success -> {
-                    if (s.categories.isEmpty()) {
+                    if (s.categories.isEmpty() && !s.isRefreshing) {
                         Text("Нет данных", modifier = Modifier.align(Alignment.Center))
                     } else {
                         LazyColumn(
@@ -76,11 +80,17 @@ fun ContentScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
+                            if (s.isRefreshing) {
+                                item(key = "refresh") { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+                            }
+                            s.notice?.let { message ->
+                                item(key = "notice") { Text(message, color = MaterialTheme.colorScheme.error) }
+                            }
                             items(s.categories, key = { it.id }) { category ->
                                 CategoryCard(category)
                             }
 
-                            // Кнопка Больше. показываем только если есть ещё страницы
+                            // Кнопка «Больше» — показываем только если есть ещё страницы
                             if (s.hasMore) {
                                 item(key = "load_more") {
                                     Box(
@@ -120,7 +130,7 @@ private fun CategoryCard(category: CategoryDto) {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-
+            // id — в левом верхнем углу
             Text(
                 text = "#${category.id}",
                 style = MaterialTheme.typography.labelLarge,
@@ -148,7 +158,7 @@ private fun CategoryCard(category: CategoryDto) {
                 }
             }
 
-            // количество слов в правом верхнем углу
+            // количество слов — в правом верхнем углу
             Text(
                 text = "${category.countOfWord} слов",
                 style = MaterialTheme.typography.labelLarge,
