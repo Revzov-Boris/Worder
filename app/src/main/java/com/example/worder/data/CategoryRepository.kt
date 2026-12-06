@@ -47,7 +47,6 @@ class CategoryRepository(context: Context) {
     suspend fun update(language: String, category: CategoryDto) =
         dao.update(language, category.id, category.name, category.description, category.countOfWord)
     suspend fun delete(language: String, id: Int) = dao.delete(language, id)
-
-    private fun CategoryDto.toEntity(lang: String, order: Int) =
-        CategoryEntity(lang, id, name, description, countOfWord, order)
 }
+fun CategoryDto.toEntity(lang: String, order: Int) =
+    CategoryEntity(lang, id, name, description, countOfWord, order)
